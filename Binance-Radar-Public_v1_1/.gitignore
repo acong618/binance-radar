@@ -1,0 +1,30 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+ENV/
+
+# Runtime output
+logs/
+data/*
+!data/.gitkeep
+*.log
+*.lock
+
+# Local/editor/system files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
