@@ -83,3 +83,23 @@ The README explicitly says that X/Twitter, on-chain whale labels, options-chain 
 3. Verify `.gitignore` and scan tracked files for accidental secrets or volatile runtime artifacts.
 4. Add tests for Binance response parsing, candle closure, time freshness and signal calculations.
 5. Only then implement Phase 1 in isolated modules.
+
+
+## Additional source audit observations (2026-12-16)
+
+The repository currently contains multiple launch paths, so the active runtime must be confirmed from the user's actual Windows workflow and recent logs before changing code:
+
+- `启动雷达.bat` launches `python -m src.bot` and requires `.env`.
+- `启动雷达_V112A.bat` launches `python -m src.scanner_v112`.
+- `启动全市场扫描.bat` launches `python -m src.market_scan`.
+
+These are distinct implementations, not interchangeable launch labels. The README's description of the product should be reconciled with whichever entry point is actually used.
+
+Specific review flags to verify with tests:
+- `src/bot.py` appears to build Telegram messages with escaped backslash-n sequences (`\\n`) rather than actual newline characters; verify against the user's observed Telegram output before fixing.
+- `src/binance.py` returns K-lines without filtering the currently forming candle. The strategy reads the final row, so signals may be based on an unclosed candle. The newer `src/market_data.py` has a closed-candle filter; confirm which pipeline is active.
+- `src/bot.py` requests four timeframes per candidate plus funding and OI, so concurrency, request pacing, retry/backoff and per-cycle API weight need explicit measurement.
+- `src/strategy.py` uses simple threshold rules and a single current OI snapshot; its score is a heuristic, not a measured probability or validated win rate.
+- Repository root listing currently exposes only a root README and the project folder; no root `.gitignore` is visible in the listing. Verify hidden/tracked files and add ignore rules only after a full tracked-file/secret review.
+
+No source files have been changed as part of this audit note. Keep the next step read-only until the active launcher, current local folder state and baseline tests are confirmed.
