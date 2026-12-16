@@ -103,3 +103,57 @@ Specific review flags to verify with tests:
 - Repository root listing currently exposes only a root README and the project folder; no root `.gitignore` is visible in the listing. Verify hidden/tracked files and add ignore rules only after a full tracked-file/secret review.
 
 No source files have been changed as part of this audit note. Keep the next step read-only until the active launcher, current local folder state and baseline tests are confirmed.
+
+
+## Phase 0 audit results from local Codex review (2026-12-16)
+
+The local read-only audit confirms three separate launch paths:
+- `启动雷达.bat` -> `src.bot` (legacy strategy + Telegram candidate alerts).
+- `启动全市场扫描.bat` -> `src.market_scan` (market breadth/sector/movement scan).
+- `启动雷达_V112A.bat` -> `src.scanner_v112` (data-quality and sampling scanner; not the legacy strategy-alert pipeline).
+
+No single integrated v1.1 runtime currently combines all these capabilities. The local Python virtual environment was not launchable during the audit, so no current successful-run claim is justified. Historical logs are evidence of prior runs only.
+
+### Confirmed priority defects to address before feature expansion
+
+1. Legacy strategy path consumes the last kline without proving that candle is closed.
+2. Legacy strategy does not apply the computed BTC regime as a candidate-direction filter.
+3. Legacy signal scoring/configuration is inconsistent: displayed score denominator, thresholds, volume contribution, range logic, and configured `ALERT_SCORE`/`MIN_RR` need reconciliation.
+4. Risk/reward calculations do not yet account for the full entry interval, fees, slippage, and independently validated market structure.
+5. Telegram delivery needs actual newline formatting, response-body success validation, failure-safe cooldown, persistent deduplication, retry/backoff and secret-safe logging.
+6. Legacy Binance client lacks robust weight-aware rate limiting and 429/418 protection. Newer client protections must be unified rather than bypassed by legacy paths.
+7. Data freshness/provenance and snapshot identity are incomplete; stale CSVs and asynchronous outputs need explicit stale status and consistent snapshot IDs.
+8. Local environment is currently not reproducible; restore a clean isolated Python environment without altering the original project or copying local secrets.
+9. A local `.env` contains credentials. Never copy it to this public repository or include its contents in reports. Check whether any credential was ever committed; if exposed, revoke/rotate it.
+
+### Revised implementation order (gates)
+
+**Gate 0A — Environment and source-control safety**
+- Confirm exact local project path, Git branch and clean/dirty status.
+- Confirm Python installation and recreate a fresh virtual environment in a separate v2 working copy.
+- Verify `.env`, logs, databases, caches and exports are ignored and untracked; scan repository history for accidental secrets before publishing changes.
+- Do not print, upload or commit secret values.
+
+**Gate 0B — Baseline reproducibility**
+- Capture dependency versions and startup behavior for each entry point separately.
+- Add tests that run without network access for parsing, indicators, closed-candle filtering and strategy edge cases.
+- Record which launcher is the user's desired primary workflow; do not silently merge the three launchers.
+
+**Gate 0C — Data correctness and API safety**
+- Normalize all strategy inputs through the closed-candle-aware client.
+- Add candle close-time and freshness gates, minimum history checks, NaN/Inf checks and explicit UNKNOWN/STALE states.
+- Implement centralized request-weight budgeting, bounded concurrency, 429/418 cooldown and retry-after handling across all Binance adapters.
+
+**Gate 0D — Signal correctness**
+- Make BTC regime a documented, tested filter (or explicitly remove it from claims).
+- Make score components, denominator and alert thresholds consistent and configurable.
+- Correct range logic, OI interpretation, entry-zone risk/reward and fee/slippage assumptions.
+- Do not label heuristic scores as probabilities or win rates.
+
+**Gate 0E — Telegram reliability**
+- Fix message formatting and validate Telegram's JSON `ok` response.
+- Only mark a signal delivered after confirmed success.
+- Persist deduplication using symbol, direction, strategy version and closed-candle timestamp.
+- Redact secrets from all logs and errors.
+
+Only after these gates pass should the project expand to additional free/authorized data sources. No live order placement and no default LLM/API calls.
