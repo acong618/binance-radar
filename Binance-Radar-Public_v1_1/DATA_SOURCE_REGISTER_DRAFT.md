@@ -60,3 +60,21 @@ Every adapter must report:
 6. Build the Binance adapters first; add secondary providers only when they materially improve a defined metric.
 7. Deduplicate overlapping feeds and cache slowly changing reference data to conserve quotas.
 8. Record retrieval time separately from exchange event time.
+
+
+## Verified plan/limit notes from official or provider documentation (checked 2026-12-16)
+
+These are provider-published terms, not a guarantee that an endpoint will remain unchanged. Re-check at implementation time.
+
+- **Binance USDⓈ-M:** official Futures market-data documentation lists endpoint-specific IP request weights. Examples include exchange information weight 1, mark price/funding snapshot weight 1 with a symbol and 10 without, and order-book depth weight varying with requested limit. OI-history and long/short-ratio endpoints have their own time-window and IP limits. Therefore the client must budget by endpoint weight, not just count HTTP requests. Sources: [USDⓈ-M Futures market data docs](https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api).
+- **CoinGecko Demo:** provider pricing currently advertises a free Demo tier with 100 calls/minute and 10,000 monthly call credits. Public unauthenticated API limits may vary (provider support currently states 5–15 calls/minute depending on conditions). For a predictable integration, register and use the Demo key only if the user explicitly chooses to do so; otherwise treat unauthenticated access as best-effort. Sources: [API pricing](https://www.coingecko.com/en/api), [Public API rate limits](https://support.coingecko.com/articles/5125303456-what-is-the-rate-limit-for-coingecko-api-public-plan).
+- **CoinPaprika Free:** provider currently advertises 20,000 calls/month, 10 requests/second, no key/account/card, 2,000 assets and personal-use-only licensing. Free data refresh may be up to 10 minutes. This is suitable only for personal-use reference/context data, not as a high-frequency exchange feed or a commercial redistribution source. Sources: [API pricing](https://coinpaprika.com/api/pricing), [API docs](https://coinpaprika.com/api).
+- **DeFiLlama Free API:** official API documentation repository describes a no-key free API for specified endpoints. Treat availability and fair-use limits as endpoint-specific; do not assume every dataset, endpoint or update frequency is unlimited. Source: [Free API documentation](https://github.com/DefiLlama/api-docs/blob/main/llms-free.txt).
+
+## Initial integration recommendation
+
+1. Keep Binance as the only real-time signal source for the first reliable release. Use WebSocket streams where suitable and REST snapshots for reconciliation/backfill.
+2. Add CoinGecko Demo or CoinPaprika Free only for slower market-wide context (global market cap, asset metadata, dominance/reference history), not for minute-level execution signals. Respect their quotas and personal/commercial terms.
+3. Add DeFiLlama for periodic DeFi/stablecoin/TVL context after endpoint-specific checks; it is not a substitute for exchange order book or futures positioning.
+4. Do not add CoinGlass, Arkham, Nansen or X as "free" dependencies until exact authorized API access and current quota are confirmed.
+5. The first v2.0 release should remain fully useful if every secondary provider is disabled or unavailable.
